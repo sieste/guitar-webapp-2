@@ -1,0 +1,59 @@
+<html>
+<body>
+
+<div class="vexbox">
+  <div id="name"></div>
+  <div id="output"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+<script>
+
+function getRandomInt(max) {
+  return Math.floor(Math.random() * max);
+}
+
+
+const NOTES = [ {vex: 'E3/w', name: 'E3'},
+                {vex: 'F3/w', name: 'F3'},
+                {vex: 'G3/w', name: 'G3'},
+                {vex: 'A3/w', name: 'A3'},
+                {vex: 'B3/w', name: 'B3'},
+                {vex: 'C4/w', name: 'C4'},
+                {vex: 'D4/w', name: 'D4'},
+                {vex: 'E4/w', name: 'E4'},
+                {vex: 'F4/w', name: 'F4'},
+                {vex: 'G4/w', name: 'G4'},
+                {vex: 'A4/w', name: 'A4'},
+                {vex: 'B4/w', name: 'B4'},
+                {vex: 'C5/w', name: 'C5'},
+                {vex: 'D5/w', name: 'D5'},
+                {vex: 'E5/w', name: 'E5'},
+                {vex: 'F5/w', name: 'F5'},
+                {vex: 'G5/w', name: 'G5'} ];
+
+function draw() {
+  document.getElementById('output').innerHTML = "";
+  document.getElementById('name').innerHTML = "";
+  const { Factory } = Vex.Flow;
+  const vf = new Factory({ renderer: { elementId: 'output' } });
+  // Create a VexFlow renderer attached to the DIV element with id="output".
+  const score = vf.EasyScore();
+  const system = vf.System();
+  var i = getRandomInt(NOTES.length);
+  system.addStave({
+    voices: [ score.voice(score.notes(NOTES[i].vex)) ]
+  }).addClef('treble')
+  vf.draw();
+  document.getElementById('name').innerHTML += "<center>";
+  document.getElementById('name').innerHTML += NOTES[i].name;
+  document.getElementById('name').innerHTML += "</center>";
+};
+
+var intervalId = window.setInterval(draw, 3000);
+
+</script>
+
+</body>
+</html>
+
