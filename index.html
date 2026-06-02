@@ -1,9 +1,28 @@
 <html>
 <body>
 
-<div class="vexbox">
-  <div id="name"></div>
+<div class="vexbox" style="display:flex; align-items:center;">
   <div id="output"></div>
+  <div id="name" style="font-size:1.5rem;"></div>
+</div>
+
+<div style="margin-top:16px;">
+  <label for="interval">Interval: <span id="interval-display">2</span>s</label><br>
+  <input type="range" id="interval" min="0.5" max="5" step="0.5" value="2" style="width:128px;">
+</div>
+
+<div style="margin-top:16px;">
+  <label>Strings:</label><br>
+  <div>
+    <label><input type="checkbox" class="string-cb" value="1" checked> 1</label>
+    <label><input type="checkbox" class="string-cb" value="2" checked> 2</label>
+    <label><input type="checkbox" class="string-cb" value="3" checked> 3</label>
+  </div>
+  <div>
+    <label><input type="checkbox" class="string-cb" value="4" checked> 4</label>
+    <label><input type="checkbox" class="string-cb" value="5" checked> 5</label>
+    <label><input type="checkbox" class="string-cb" value="6" checked> 6</label>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
@@ -14,43 +33,67 @@ function getRandomInt(max) {
 }
 
 
-const NOTES = [ {vex: 'E3/w', name: 'E3'},
-                {vex: 'F3/w', name: 'F3'},
-                {vex: 'G3/w', name: 'G3'},
-                {vex: 'A3/w', name: 'A3'},
-                {vex: 'B3/w', name: 'B3'},
-                {vex: 'C4/w', name: 'C4'},
-                {vex: 'D4/w', name: 'D4'},
-                {vex: 'E4/w', name: 'E4'},
-                {vex: 'F4/w', name: 'F4'},
-                {vex: 'G4/w', name: 'G4'},
-                {vex: 'A4/w', name: 'A4'},
-                {vex: 'B4/w', name: 'B4'},
-                {vex: 'C5/w', name: 'C5'},
-                {vex: 'D5/w', name: 'D5'},
-                {vex: 'E5/w', name: 'E5'},
-                {vex: 'F5/w', name: 'F5'},
-                {vex: 'G5/w', name: 'G5'} ];
+const NOTES = [ {vex: 'E3/w', name: 'E3', string: 1, fret: 0},
+                {vex: 'F3/w', name: 'F3', string: 1, fret: 1},
+                {vex: 'G3/w', name: 'G3', string: 1, fret: 3},
+                {vex: 'A3/w', name: 'A3', string: 2, fret: 0},
+                {vex: 'B3/w', name: 'B3', string: 2, fret: 2},
+                {vex: 'C4/w', name: 'C4', string: 2, fret: 3},
+                {vex: 'D4/w', name: 'D4', string: 3, fret: 0},
+                {vex: 'E4/w', name: 'E4', string: 3, fret: 2},
+                {vex: 'F4/w', name: 'F4', string: 3, fret: 3},
+                {vex: 'G4/w', name: 'G4', string: 4, fret: 0},
+                {vex: 'A4/w', name: 'A4', string: 4, fret: 2},
+                {vex: 'B4/w', name: 'B4', string: 5, fret: 0},
+                {vex: 'C5/w', name: 'C5', string: 5, fret: 1},
+                {vex: 'D5/w', name: 'D5', string: 5, fret: 3},
+                {vex: 'E5/w', name: 'E5', string: 6, fret: 0},
+                {vex: 'F5/w', name: 'F5', string: 6, fret: 1},
+                {vex: 'G5/w', name: 'G5', string: 6, fret: 3} ];
+
+var ACTIVE_NOTES = NOTES.slice();
+
+function updateActiveNotes() {
+  const checked = new Set(
+    Array.from(document.querySelectorAll('.string-cb:checked')).map(cb => parseInt(cb.value))
+  );
+  ACTIVE_NOTES = NOTES.filter(n => checked.has(n.string));
+}
+
+var intervalSeconds = 2;
+var revealTimeout = null;
 
 function draw() {
+  if (ACTIVE_NOTES.length === 0) return;
+  clearTimeout(revealTimeout);
   document.getElementById('output').innerHTML = "";
   document.getElementById('name').innerHTML = "";
   const { Factory } = Vex.Flow;
-  const vf = new Factory({ renderer: { elementId: 'output' } });
-  // Create a VexFlow renderer attached to the DIV element with id="output".
+  const vf = new Factory({ renderer: { elementId: 'output', width: 120, height: 140 } });
   const score = vf.EasyScore();
   const system = vf.System();
-  var i = getRandomInt(NOTES.length);
+  var note = ACTIVE_NOTES[getRandomInt(ACTIVE_NOTES.length)];
   system.addStave({
-    voices: [ score.voice(score.notes(NOTES[i].vex)) ]
+    voices: [ score.voice(score.notes(note.vex)) ]
   }).addClef('treble')
   vf.draw();
-  document.getElementById('name').innerHTML += "<center>";
-  document.getElementById('name').innerHTML += NOTES[i].name;
-  document.getElementById('name').innerHTML += "</center>";
-};
+  revealTimeout = setTimeout(function() {
+    document.getElementById('name').innerHTML = note.name + ' (' + note.string + '/' + note.fret + ')';
+  }, intervalSeconds * 500);
+}
 
-var intervalId = window.setInterval(draw, 3000);
+updateActiveNotes();
+draw();
+var intervalId = window.setInterval(draw, intervalSeconds * 1000);
+
+document.querySelectorAll('.string-cb').forEach(cb => cb.addEventListener('change', updateActiveNotes));
+
+document.getElementById('interval').addEventListener('input', function() {
+  intervalSeconds = parseFloat(this.value);
+  document.getElementById('interval-display').textContent = intervalSeconds;
+  clearInterval(intervalId);
+  intervalId = window.setInterval(draw, intervalSeconds * 1000);
+});
 
 </script>
 
